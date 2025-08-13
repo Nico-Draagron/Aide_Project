@@ -1,0 +1,21 @@
+version: '3.8'
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file:
+      - ../.env.example
+    volumes:
+      - ../:/app
+    depends_on:
+      - db
+      - redis
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: aide_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+  redis:
+    image: redis:7

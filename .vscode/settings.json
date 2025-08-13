@@ -1,0 +1,37 @@
+{
+    "python.defaultInterpreterPath": "./venv/bin/python",
+    "python.formatting.provider": "black",
+    "python.formatting.blackArgs": [
+        "--line-length",
+        "88"
+    ],
+    "python.linting.enabled": true,
+    "python.linting.pylintEnabled": false,
+    "python.linting.flake8Enabled": true,
+    "python.linting.mypyEnabled": true,
+    "python.testing.pytestEnabled": true,
+    "python.testing.pytestArgs": [
+        "tests/"
+    ],
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.organizeImports": "always"
+    },
+    "files.associations": {
+        "*.sql": "sql",
+        "*.json": "json"
+    },
+    "sqltools.connections": [
+        {
+            "name": "AIDE PostgreSQL",
+            "driver": "PostgreSQL",
+            "server": "localhost",
+            "port": 5432,
+            "database": "aide_db",
+            "username": "aide_user",
+            "password": "${env:DATABASE_PASSWORD}"
+        }
+    ],
+    "streamlit.serverPort": 8501,
+    "streamlit.serverAddress": "localhost"
+}

@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: aide_postgres
+    environment:
+      POSTGRES_DB: aide_db
+      POSTGRES_USER: aide_user
+      POSTGRES_PASSWORD: aide_secure_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d
+      - ./docker/configs/postgres.conf:/etc/postgresql/postgresql.conf
+    networks:
+      - aide_network
+    restart: unless-stopped
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: aide_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./docker/configs/redis.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - aide_network
+    restart: unless-stopped
+
+  # n8n Automation
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: aide_n8n
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=aide_admin_password
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n_db
+      - DB_POSTGRESDB_USER=aide_user
+      - DB_POSTGRESDB_PASSWORD=aide_secure_password
+      - N8N_ENCRYPTION_KEY=aide_encryption_key_32_chars_long
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n_workflows:/home/node/.n8n/workflows
+    depends_on:
+      - postgres
+    networks:
+      - aide_network
+    restart: unless-stopped
+
+  # Streamlit App (Development)
+  streamlit:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: aide_streamlit
+    environment:
+      - DATABASE_URL=postgresql://aide_user:aide_secure_password@postgres:5432/aide_db
+      - REDIS_URL=redis://redis:6379/0
+      - N8N_WEBHOOK_URL=http://n8n:5678/webhook
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./app:/app
+      - ./components:/app/components
+      - ./services:/app/services
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - aide_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  n8n_data:
+
+networks:
+  aide_network:
+    driver: bridge
